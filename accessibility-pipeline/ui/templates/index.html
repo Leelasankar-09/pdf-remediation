@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PDF Remediation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf7;
+    --bg-tint: #f3f1ec;
+    --surface: #ffffff;
+    --surface-2: #f8f7f3;
+    --line: #e8e4dc;
+    --line-strong: #d8d3c8;
+    --ink: #1a1d23;
+    --ink-soft: #4d5260;
+    --muted: #8a8f9d;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --accent-soft: #eef2ff;
+    --ok: #059669;
+    --ok-soft: #ecfdf5;
+    --warn: #d97706;
+    --err: #dc2626;
+    --err-soft: #fef2f2;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.05), 0 10px 24px -6px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 20px 40px -12px rgba(15, 23, 42, 0.15);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    background-image:
+      radial-gradient(900px 500px at 90% -10%, rgba(79, 70, 229, 0.06), transparent 60%),
+      radial-gradient(700px 400px at -10% 10%, rgba(5, 150, 105, 0.05), transparent 60%);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 56px 24px 80px; }
+
+  header { margin-bottom: 32px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent-soft); color: var(--accent);
+    padding: 5px 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.02em;
+    margin-bottom: 14px;
+  }
+  .eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  header h1 {
+    font-size: 36px; font-weight: 700; letter-spacing: -0.02em;
+    margin: 0 0 8px; line-height: 1.15;
+  }
+  header p {
+    color: var(--ink-soft); margin: 0;
+    font-size: 16px; line-height: 1.55;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 28px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow .2s;
+  }
+  .card + .card { margin-top: 18px; }
+  .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .step-num {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--accent-soft); color: var(--accent);
+    display: grid; place-items: center;
+    font-size: 13px; font-weight: 700;
+  }
+  .card-head h2 {
+    font-size: 15px; margin: 0; font-weight: 600; letter-spacing: -0.01em;
+  }
+  .card-head .sub { color: var(--muted); font-size: 13px; margin-left: auto; }
+
+  .drop {
+    border: none;
+    background: transparent;
+    border-radius: 12px;
+    padding: 22px 20px;
+    text-align: center;
+    transition: background .15s;
+    cursor: pointer;
+    position: relative;
+  }
+  .drop:hover { background: var(--accent-soft); }
+  .drop.hover { background: var(--accent-soft); }
+  .drop input { display: none; }
+  .drop .icon {
+    width: 40px; height: 40px; margin: 0 auto 10px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 10px;
+    display: grid; place-items: center;
+    box-shadow: var(--shadow-sm);
+  }
+  .drop .icon svg { width: 20px; height: 20px; color: var(--accent); }
+  .drop .title { font-weight: 600; font-size: 14px; color: var(--ink); }
+  .drop .hint { color: var(--muted); font-size: 12px; margin-top: 3px; }
+
+  /* After file is chosen — replaces the drop zone with a compact bar */
+  .drop.has-file {
+    border-style: solid;
+    border-color: rgba(5,150,105,0.35);
+    background: var(--ok-soft);
+    padding: 14px 16px;
+    text-align: left;
+    cursor: default;
+  }
+  .drop.has-file:hover { background: var(--ok-soft); border-color: rgba(5,150,105,0.5); }
+  .drop.has-file .drop-empty { display: none; }
+  .drop .file-info {
+    display: none;
+    align-items: center;
+    gap: 12px;
+  }
+  .drop.has-file .file-info { display: flex; }
+  .drop .file-info .fi-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: var(--surface); border: 1px solid rgba(5,150,105,0.25);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .drop .file-info .fi-icon svg { width: 18px; height: 18px; color: var(--ok); }
+  .drop .file-info .fi-name {
+    font-weight: 600; font-size: 13px; color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 340px;
+  }
+  .drop .file-info .fi-size { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .drop .file-info .fi-change {
+    margin-left: auto; font-size: 12px; font-weight: 600;
+    color: var(--accent); cursor: pointer; flex-shrink: 0;
+    background: none; border: none; padding: 0; font-family: inherit;
+  }
+  .drop .file-info .fi-change:hover { text-decoration: underline; }
+
+  .mode-toggle {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color .15s, background .15s;
+  }
+  .mode-toggle:hover { border-color: var(--line-strong); background: var(--bg-tint); }
+  .mode-toggle input[type=checkbox] { display: none; }
+  .toggle-track {
+    width: 34px; height: 20px; border-radius: 999px;
+    background: var(--line-strong); flex-shrink: 0;
+    position: relative; transition: background .2s;
+  }
+  .toggle-track::after {
+    content: ''; position: absolute;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: white; top: 3px; left: 3px;
+    transition: transform .2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .mode-toggle.on .toggle-track { background: var(--accent); }
+  .mode-toggle.on .toggle-track::after { transform: translateX(14px); }
+  .toggle-label { font-size: 13px; font-weight: 500; color: var(--ink); }
+  .toggle-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+  .input {
+    flex: 1; min-width: 240px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 10px; padding: 11px 14px;
+    color: var(--ink); font-size: 14px; outline: none;
+    font-family: inherit;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .input::placeholder { color: var(--muted); }
+
+  .btn {
+    appearance: none; border: 0; cursor: pointer;
+    padding: 11px 22px; border-radius: 10px; font-weight: 600;
+    background: var(--ink); color: white; font-size: 14px;
+    font-family: inherit; letter-spacing: -0.005em;
+    box-shadow: var(--shadow-sm);
+    transition: transform .08s, box-shadow .15s, opacity .15s, background .15s;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn.primary { background: var(--accent); }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .btn.ghost {
+    background: var(--surface); border: 1px solid var(--line); color: var(--ink);
+    box-shadow: none;
+  }
+  .btn.ghost:hover { background: var(--surface-2); }
+  .btn.success {
+    background: var(--ok); color: white;
+  }
+  .btn.success:hover { background: #047857; }
+
+  #pdf-type-badge {
+    display: none;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  #pdf-type-badge[data-type="normal"]  { background: var(--accent-soft); color: var(--accent); }
+  #pdf-type-badge[data-type="scanned"] { background: #FEF3C7; color: #92400E; }
+
+  .stages {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+  .stage {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 12px;
+    position: relative;
+    transition: all .25s;
+  }
+  .stage .num {
+    font-size: 10px; color: var(--muted);
+    letter-spacing: 0.08em; font-weight: 600;
+  }
+  .stage .name {
+    font-size: 13px; margin-top: 4px;
+    font-weight: 600; color: var(--ink);
+  }
+  .stage .dot {
+    position: absolute; top: 14px; right: 12px;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--line-strong);
+  }
+  .stage.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .stage.active .dot {
+    background: var(--accent);
+    animation: pulse 1.4s infinite;
+  }
+  .stage.done {
+    background: var(--ok-soft);
+    border-color: rgba(5, 150, 105, 0.3);
+  }
+  .stage.done .dot { background: var(--ok); }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.45); }
+    50%      { box-shadow: 0 0 0 6px rgba(79, 70, 229, 0); }
+  }
+
+  .progressbar {
+    height: 6px;
+    background: var(--bg-tint);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 18px;
+  }
+  .progressbar .fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--ok));
+    transition: width .4s;
+  }
+
+  .log {
+    margin-top: 18px;
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 16px 18px;
+    max-height: 320px; overflow: auto;
+    font-family: 'JetBrains Mono', ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12.5px; line-height: 1.65;
+    color: #cbd5e1;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .log::-webkit-scrollbar { width: 8px; }
+  .log::-webkit-scrollbar-track { background: transparent; }
+  .log::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  .log .lbl-stage { color: #a5b4fc; font-weight: 600; }
+  .log .lbl-ok    { color: #6ee7b7; }
+  .log .lbl-warn  { color: #fcd34d; }
+  .log .lbl-err   { color: #fca5a5; }
+  .log .lbl-cmd   { color: #64748b; }
+
+  .result { display: none; }
+  .result.show { display: block; }
+  .result .summary { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.02em;
+    background: var(--ok-soft); color: var(--ok);
+    border: 1px solid rgba(5, 150, 105, 0.25);
+  }
+  .badge::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--ok);
+  }
+  .badge.err {
+    background: var(--err-soft); color: var(--err);
+    border-color: rgba(220, 38, 38, 0.25);
+  }
+  .badge.err::before { background: var(--err); }
+  .result-msg { color: var(--ink-soft); font-size: 14px; }
+  .result-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  footer {
+    color: var(--muted); text-align: center;
+    font-size: 12px; margin-top: 36px;
+  }
+
+  @media (max-width: 700px) {
+    .wrap { padding: 32px 16px 60px; }
+    header h1 { font-size: 28px; }
+    .stages { grid-template-columns: repeat(3, 1fr); }
+    .card { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow"><span class="dot"></span>iText + Gemini</span>
+    <h1>PDF Remediation</h1>
+    <p>Drop in a PDF — get back one that screen readers can actually read.</p>
+  </header>
+
+  <div class="card" id="upload-card">
+    <label class="drop" id="drop">
+      <input id="file" type="file" accept="application/pdf" />
+      <!-- Empty state -->
+      <div class="drop-empty">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <div class="title">Click to choose or drop a PDF here</div>
+        <div class="hint">PDF only · max 200 MB</div>
+      </div>
+      <!-- File chosen state -->
+      <div class="file-info">
+        <div class="fi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="fi-name" id="fi-name"></div>
+          <div class="fi-size" id="fi-size"></div>
+        </div>
+        <button class="fi-change" id="fi-change" type="button">Change</button>
+      </div>
+    </label>
+
+    <label class="mode-toggle" id="strip-toggle">
+      <input type="checkbox" id="strip-check" />
+      <div class="toggle-track"></div>
+      <div>
+        <div class="toggle-label">Strip existing tags first</div>
+        <div class="toggle-sub">Removes all tags, then runs the full pipeline from scratch</div>
+      </div>
+    </label>
+
+    <div class="row">
+      <button id="run" class="btn primary" disabled>
+        <span id="run-label">Run pipeline</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="card" id="progress-card" style="display:none;">
+    <div class="card-head">
+      <h2>Progress</h2>
+      <span id="pdf-type-badge"></span>
+      <span class="sub" id="elapsed">0s</span>
+    </div>
+    <div class="stages" id="stages"></div>
+    <div class="progressbar"><div class="fill" id="fill"></div></div>
+    <div class="log" id="log"></div>
+  </div>
+
+  <div class="card result" id="result-card">
+    <div class="card-head">
+      <h2>Result</h2>
+    </div>
+    <div class="summary">
+      <span class="badge" id="badge">Success</span>
+      <span class="result-msg" id="result-msg">Your accessible PDF is ready.</span>
+    </div>
+    <div class="result-actions">
+      <a id="download" class="btn success" href="#" download>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Download accessible PDF
+      </a>
+      <button id="restart" class="btn ghost">Run another</button>
+    </div>
+  </div>
+
+  <footer>Localhost · stays on your machine</footer>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const drop = $("drop"), file = $("file");
+  const fiNameEl = $("fi-name"), fiSizeEl = $("fi-size");
+  $("fi-change").addEventListener("click", e => {
+    e.preventDefault(); e.stopPropagation();
+    file.value = ""; chosen = null;
+    drop.classList.remove("has-file");
+    runBtn.disabled = true;
+  });
+  const runBtn = $("run");
+  const progressCard = $("progress-card"), resultCard = $("result-card");
+  const log = $("log"), fill = $("fill"), stagesEl = $("stages");
+  const downloadLink = $("download"), restartBtn = $("restart");
+  const badge = $("badge"), resultMsg = $("result-msg"), elapsedEl = $("elapsed");
+
+  const stripToggle = $("strip-toggle"), stripCheck = $("strip-check"), runLabel = $("run-label");
+  stripToggle.addEventListener("click", () => {
+    stripCheck.checked = !stripCheck.checked;
+    stripToggle.classList.toggle("on", stripCheck.checked);
+    runLabel.textContent = stripCheck.checked ? "Strip & reprocess" : "Run pipeline";
+  });
+
+  let chosen = null, jobId = null, es = null;
+  let startTs = 0, elapsedTimer = null;
+
+  const STAGE_DEFS = {
+    normal: [
+      { label: 'Inspect',   nums: [1] },
+      { label: 'Analyze',   nums: [2] },
+      { label: 'Inject',    nums: [3] },
+      { label: 'Alt Text',  nums: [4] },
+      { label: 'Doc Fixes', nums: [5, 6] },
+    ],
+    scanned: [
+      { label: 'Inspect',   nums: [1] },
+      { label: 'OCR',       nums: [2] },
+      { label: 'Doc Fixes', nums: [5, 6] },
+    ],
+  };
+
+  let currentPdfType = 'normal';
+  let stageDefs = STAGE_DEFS.normal;
+
+  function renderStages(type) {
+    currentPdfType = type;
+    stageDefs = STAGE_DEFS[type] || STAGE_DEFS.normal;
+    stagesEl.innerHTML = stageDefs
+      .map((s, i) => `<div class="stage" data-stage="${s.nums.join(',')}">`
+        + `<div class="num">STEP ${i+1}</div>`
+        + `<div class="name">${s.label}</div>`
+        + `<div class="dot"></div></div>`)
+      .join('');
+  }
+
+  function setPdfType(type) {
+    renderStages(type);
+    const badge = document.getElementById('pdf-type-badge');
+    if (badge) {
+      badge.textContent = type === 'scanned' ? 'Scanned PDF' : 'Regular PDF';
+      badge.dataset.type = type;
+      badge.style.display = 'inline-block';
+    }
+    if (window._lastStageUpdate) {
+      updateStages(window._lastStageUpdate.current, window._lastStageUpdate.doneCsv);
+    }
+  }
+
+  renderStages('normal');
+
+  drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("hover"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("hover"));
+  drop.addEventListener("drop", e => {
+    e.preventDefault(); drop.classList.remove("hover");
+    if (e.dataTransfer.files[0]) { file.files = e.dataTransfer.files; onPick(); }
+  });
+  file.addEventListener("change", onPick);
+
+  function onPick() {
+    chosen = file.files[0] || null;
+    if (chosen) {
+      fiNameEl.textContent = chosen.name;
+      fiSizeEl.textContent = fmtSize(chosen.size);
+      drop.classList.add("has-file");
+      runBtn.disabled = false;
+    } else {
+      drop.classList.remove("has-file");
+      runBtn.disabled = true;
+    }
+  }
+
+  function fmtSize(n) {
+    if (n < 1024) return n + " B";
+    if (n < 1024*1024) return (n/1024).toFixed(1) + " KB";
+    return (n/(1024*1024)).toFixed(1) + " MB";
+  }
+
+  runBtn.addEventListener("click", async () => {
+    if (!chosen) return;
+    runBtn.disabled = true;
+    progressCard.style.display = "block";
+    resultCard.classList.remove("show");
+    log.textContent = "";
+    fill.style.width = "0%";
+    window._lastStageUpdate = null;
+    currentPdfType = 'normal';
+    stageDefs = STAGE_DEFS.normal;
+    renderStages('normal');
+    const badge = document.getElementById('pdf-type-badge');
+    if (badge) { badge.style.display = 'none'; badge.dataset.type = ''; }
+    [...stagesEl.children].forEach(s => s.classList.remove("active", "done"));
+
+    startTs = Date.now();
+    if (elapsedTimer) clearInterval(elapsedTimer);
+    elapsedTimer = setInterval(() => {
+      const s = Math.floor((Date.now() - startTs)/1000);
+      elapsedEl.textContent = (s < 60 ? s + "s" : Math.floor(s/60) + "m " + (s%60) + "s");
+    }, 500);
+
+    const fd = new FormData();
+    fd.append("pdf", chosen);
+    fd.append("strip_tags", stripCheck.checked ? "1" : "0");
+
+    const r = await fetch("/upload", { method: "POST", body: fd });
+    if (!r.ok) {
+      appendLog("[err] upload failed", "err");
+      runBtn.disabled = false;
+      return;
+    }
+    const { job_id } = await r.json();
+    jobId = job_id;
+    progressCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    openStream(job_id);
+  });
+
+  function openStream(id) {
+    if (es) es.close();
+    es = new EventSource(`/stream/${id}`);
+    es.addEventListener("log", (ev) => {
+      const d = JSON.parse(ev.data);
+      if (d.pdfType && d.pdfType !== currentPdfType && d.pdfType !== '') {
+        setPdfType(d.pdfType);
+      }
+      appendLog(d.line);
+      updateStages(d.stage, d.done);
+    });
+    es.addEventListener("end", (ev) => {
+      es.close();
+      if (elapsedTimer) clearInterval(elapsedTimer);
+      finish(ev.data);
+    });
+    es.onerror = () => {
+      appendLog("[err] connection lost", "err");
+      es.close();
+    };
+  }
+
+  function appendLog(line, kind) {
+    const div = document.createElement("div");
+    let html = escapeHtml(line);
+    if (/^\[Stage\s+\d\]/.test(line)) html = `<span class="lbl-stage">${html}</span>`;
+    else if (/\[ok\]|\[ALL DONE\]/.test(line)) html = `<span class="lbl-ok">${html}</span>`;
+    else if (/\[warn\]/.test(line)) html = `<span class="lbl-warn">${html}</span>`;
+    else if (/\[err\]|Exception|^\s+at /.test(line)) html = `<span class="lbl-err">${html}</span>`;
+    else if (/^\$ /.test(line)) html = `<span class="lbl-cmd">${html}</span>`;
+    if (kind === "err") html = `<span class="lbl-err">${html}</span>`;
+    div.innerHTML = html;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function updateStages(current, doneCsv) {
+    window._lastStageUpdate = { current, doneCsv };
+    const done = new Set((doneCsv || "").split(",").filter(Boolean).map(Number));
+    [...stagesEl.children].forEach(s => {
+      const nums = s.dataset.stage.split(",").map(Number);
+      const isDone   = nums.every(n => done.has(n));
+      const isActive = !isDone && nums.some(n => n === current || done.has(n));
+      s.classList.toggle("done", isDone);
+      s.classList.toggle("active", isActive);
+    });
+    // Progress: count completed logical steps
+    let realDone = 0, inProgress = 0;
+    for (const def of stageDefs) {
+      const allDone = def.nums.every(n => done.has(n));
+      const anyActive = def.nums.some(n => n === current);
+      if (allDone) realDone++;
+      else if (anyActive) inProgress = 0.5;
+    }
+    const total = stageDefs.length;
+    fill.style.width = Math.min(100, ((realDone + inProgress) / total) * 100) + "%";
+  }
+
+  function finish(status) {
+    if (status === "done") {
+      fill.style.width = "100%";
+      [...stagesEl.children].forEach(s => { s.classList.add("done"); s.classList.remove("active"); });
+      if (!document.getElementById('pdf-type-badge').dataset.type) {
+        setPdfType('normal');
+      }
+      badge.textContent = "Success"; badge.classList.remove("err");
+      resultMsg.textContent = "Your accessible PDF is ready.";
+      downloadLink.href = `/download/${jobId}`;
+      downloadLink.style.display = "inline-flex";
+    } else {
+      badge.textContent = "Failed"; badge.classList.add("err");
+      resultMsg.textContent = "Pipeline failed — check the log above.";
+      downloadLink.style.display = "none";
+    }
+    resultCard.classList.add("show");
+    runBtn.disabled = false;
+    resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  restartBtn.addEventListener("click", () => {
+    chosen = null; jobId = null;
+    file.value = "";
+    drop.classList.remove("has-file");
+    runBtn.disabled = true;
+    stripCheck.checked = false; stripToggle.classList.remove("on"); runLabel.textContent = "Run pipeline";
+    progressCard.style.display = "none";
+    resultCard.classList.remove("show");
+    window._lastStageUpdate = null;
+    currentPdfType = 'normal';
+    stageDefs = STAGE_DEFS.normal;
+    renderStages('normal');
+    const badge = document.getElementById('pdf-type-badge');
+    if (badge) { badge.style.display = 'none'; badge.dataset.type = ''; }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+  }
+</script>
+</body>
+</html>

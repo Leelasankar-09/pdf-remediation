@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+
+# secrets
+.env
+*.env
+
+# Java build output
+accessibility-pipeline/java/target/
+accessibility-pipeline/java/hs_err_pid*.log
+
+# Python virtualenv
+accessibility-pipeline/python/venv/
+__pycache__/
+*.pyc
+
+# Runtime data / uploads / generated outputs (not source)
+accessibility-pipeline/ui/uploads/
+accessibility-pipeline/outputs/
+outputs/
+
+# Office lock files
+~$*
+
+# Local Claude Code session state (contains API keys in permission history)
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+.sixth/
+accessibility-pipeline/java/src/main/java/com/accessibility/*.bak
